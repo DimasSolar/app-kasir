@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.kasir')
 @section('content')
 <div class="d-flex justify-content-between mb-3">
     <h4>Products</h4>

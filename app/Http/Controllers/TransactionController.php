@@ -12,7 +12,10 @@ class TransactionController extends Controller
 {
     public function index()
     {
-        $transactions = Transaction::withCount('items')->latest()->paginate(10);
+        $transactions = Transaction::withCount('items')->with('user')
+            ->when(! auth()->user()->isAdmin(), fn ($q) => $q->where('user_id', auth()->id()))
+            ->latest()
+            ->paginate(10);
 
         return view('transactions.index', compact('transactions'));
     }
@@ -65,6 +68,7 @@ class TransactionController extends Controller
             }
 
             $transaction = Transaction::create([
+                'user_id' => auth()->id(),
                 'invoice_no' => 'INV-' . now()->format('YmdHis') . '-' . random_int(100, 999),
                 'total' => $total,
                 'paid' => $data['paid'],
@@ -81,7 +85,9 @@ class TransactionController extends Controller
 
     public function show(Transaction $transaction)
     {
-        $transaction->load('items.product');
+        abort_unless(auth()->user()->isAdmin() || $transaction->user_id === auth()->id(), 403);
+
+        $transaction->load('items.product', 'user');
 
         return view('transactions.show', compact('transaction'));
     }

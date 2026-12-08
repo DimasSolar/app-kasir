@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.kasir')
 @section('content')
 <h4>Cashier</h4>
 <form action="{{ route('transactions.store') }}" method="POST" class="card card-body">
@@ -22,8 +22,18 @@
     </div>
 </form>
 
+@php
+    $productData = $products->map(function ($p) {
+        return [
+            'id' => $p->id,
+            'name' => $p->name,
+            'price' => $p->price,
+            'stock' => $p->stock,
+        ];
+    })->values();
+@endphp
 <script>
-    const products = @json($products->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'price' => $p->price, 'stock' => $p->stock]));
+    const products = @json($productData);
     const rp = n => 'Rp ' + Number(n).toLocaleString('id-ID');
     let idx = 0;
 

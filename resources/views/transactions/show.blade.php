@@ -1,8 +1,8 @@
-@extends('layouts.app')
+@extends('layouts.kasir')
 @section('content')
 <div class="card"><div class="card-body">
     <h4>{{ $transaction->invoice_no }}</h4>
-    <p class="text-muted">{{ $transaction->created_at->format('d M Y H:i') }}</p>
+    <p class="text-muted">{{ $transaction->created_at->format('d M Y H:i') }} &middot; Cashier: {{ $transaction->user->name ?? '-' }}</p>
     <table class="table">
         <thead><tr><th>Product</th><th class="text-end">Price</th><th class="text-end">Qty</th><th class="text-end">Subtotal</th></tr></thead>
         <tbody>

@@ -6,7 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class Transaction extends Model
 {
-    protected $fillable = ['invoice_no', 'total', 'paid', 'change'];
+    protected $fillable = ['user_id', 'invoice_no', 'total', 'paid', 'change'];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function items()
     {
