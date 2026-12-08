@@ -5,11 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>App Kasir</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ asset('css/theme.css') }}" rel="stylesheet">
 </head>
 <body class="bg-light">
-<nav class="navbar navbar-expand-md navbar-dark bg-dark mb-4">
+<nav class="navbar navbar-expand-md navbar-dark app-navbar mb-4">
     <div class="container">
-        <a class="navbar-brand" href="/">App Kasir</a>
+        <a class="navbar-brand py-0 me-4" href="/"><img src="{{ asset('images/logo.svg') }}" alt="App Kasir" height="32" class="d-block"></a>
         <div class="navbar-nav me-auto">
             @if (auth()->user()->isAdmin())
                 <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>

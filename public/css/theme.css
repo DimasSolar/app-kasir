@@ -1,0 +1,134 @@
+/* Soft blue theme for the Bootstrap pages (layouts/kasir).
+   Palette: #E3F2FF  #D3DFEC  #C9DAEE  #C3D9EE  #4562AB */
+:root {
+    --brand-50:  #E3F2FF;
+    --brand-100: #D3DFEC;
+    --brand-200: #C9DAEE;
+    --brand-300: #C3D9EE;
+    --brand-600: #4562AB;
+    --brand-700: #3A5391;
+    --brand-800: #2F4376;
+
+    --bs-primary: #4562AB;
+    --bs-primary-rgb: 69, 98, 171;
+    --bs-link-color: #4562AB;
+    --bs-link-color-rgb: 69, 98, 171;
+    --bs-link-hover-color: #3A5391;
+    --bs-link-hover-color-rgb: 58, 83, 145;
+    --bs-body-bg: #EEF5FC;
+    --bs-body-bg-rgb: 238, 245, 252;
+    --bs-border-color: #C9DAEE;
+    --bs-border-color-translucent: rgba(69, 98, 171, .18);
+    --bs-light-rgb: 238, 245, 252;
+}
+
+body, body.bg-light { background-color: #EEF5FC !important; }
+
+/* Navbar */
+.navbar.bg-dark, .app-navbar {
+    background-color: var(--brand-600) !important;
+    box-shadow: 0 1px 4px rgba(47, 67, 118, .25);
+}
+.navbar-dark .navbar-nav .nav-link { color: rgba(255, 255, 255, .78); }
+.navbar-dark .navbar-nav .nav-link:hover { color: #fff; }
+.navbar-dark .navbar-nav .nav-link.active {
+    color: #fff;
+    box-shadow: inset 0 -2px 0 var(--brand-300);
+}
+.navbar .badge.bg-secondary { background-color: var(--brand-50) !important; color: var(--brand-700) !important; }
+
+/* Cards and tables */
+.card { border-color: var(--brand-200); box-shadow: 0 1px 2px rgba(69, 98, 171, .06); }
+.card-header { background-color: var(--brand-50); border-bottom-color: var(--brand-200); color: var(--brand-800); }
+.table { --bs-table-hover-bg: rgba(195, 217, 238, .28); --bs-table-border-color: var(--brand-200); }
+.table > thead { background-color: var(--brand-50); }
+.table > thead th { background-color: var(--brand-50); color: var(--brand-800); border-bottom-color: var(--brand-200); }
+.list-group-item { border-color: var(--brand-200); }
+h4, h5, h6 { color: var(--brand-800); }
+
+/* Buttons */
+.btn-primary {
+    --bs-btn-bg: #4562AB; --bs-btn-border-color: #4562AB;
+    --bs-btn-hover-bg: #3A5391; --bs-btn-hover-border-color: #3A5391;
+    --bs-btn-active-bg: #2F4376; --bs-btn-active-border-color: #2F4376;
+    --bs-btn-disabled-bg: #4562AB; --bs-btn-disabled-border-color: #4562AB;
+    --bs-btn-focus-shadow-rgb: 69, 98, 171;
+}
+.btn-outline-primary {
+    --bs-btn-color: #4562AB; --bs-btn-border-color: #4562AB;
+    --bs-btn-hover-bg: #4562AB; --bs-btn-hover-border-color: #4562AB;
+    --bs-btn-active-bg: #3A5391; --bs-btn-active-border-color: #3A5391;
+    --bs-btn-focus-shadow-rgb: 69, 98, 171;
+}
+.btn-outline-secondary {
+    --bs-btn-color: #4562AB; --bs-btn-border-color: #9DB3D8;
+    --bs-btn-hover-bg: #D3DFEC; --bs-btn-hover-color: #2F4376; --bs-btn-hover-border-color: #9DB3D8;
+    --bs-btn-active-bg: #C9DAEE; --bs-btn-active-color: #2F4376; --bs-btn-active-border-color: #9DB3D8;
+}
+
+/* Forms */
+.form-control:focus, .form-select:focus {
+    border-color: #7F97CE;
+    box-shadow: 0 0 0 .2rem rgba(69, 98, 171, .2);
+}
+.form-check-input:checked { background-color: #4562AB; border-color: #4562AB; }
+
+/* Pagination (Prev / Next / page numbers) */
+.pagination { --bs-pagination-color: #4562AB; --bs-pagination-hover-color: #2F4376;
+    --bs-pagination-hover-bg: #D3DFEC; --bs-pagination-hover-border-color: #C9DAEE;
+    --bs-pagination-focus-color: #2F4376; --bs-pagination-focus-bg: #D3DFEC;
+    --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(69, 98, 171, .2);
+    --bs-pagination-active-bg: #4562AB; --bs-pagination-active-border-color: #4562AB;
+    --bs-pagination-border-color: #C9DAEE; --bs-pagination-disabled-bg: #F4F8FD;
+    --bs-pagination-disabled-color: #9DB3D8; --bs-pagination-disabled-border-color: #C9DAEE; }
+nav .small.text-muted { color: #6B7FA8 !important; }
+
+/* Dashboard bars / badges using Bootstrap "primary" */
+.bg-primary { background-color: #4562AB !important; }
+.text-primary { color: #4562AB !important; }
+.alert-success { --bs-alert-border-color: #C9DAEE; }
+
+/* ---- Action buttons (Edit / Detail / Receipt / Delete / Cancel) ---- */
+.btn { font-weight: 500; }
+
+/* Edit: soft blue */
+.btn-warning {
+    --bs-btn-color: #2F4376; --bs-btn-bg: #D3DFEC; --bs-btn-border-color: #C3D9EE;
+    --bs-btn-hover-color: #2F4376; --bs-btn-hover-bg: #C3D9EE; --bs-btn-hover-border-color: #9DB3D8;
+    --bs-btn-active-color: #2F4376; --bs-btn-active-bg: #B7CCE6; --bs-btn-active-border-color: #9DB3D8;
+    --bs-btn-focus-shadow-rgb: 69, 98, 171;
+}
+/* Detail: solid brand blue */
+.btn-info {
+    --bs-btn-color: #fff; --bs-btn-bg: #4562AB; --bs-btn-border-color: #4562AB;
+    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #3A5391; --bs-btn-hover-border-color: #3A5391;
+    --bs-btn-active-color: #fff; --bs-btn-active-bg: #2F4376; --bs-btn-active-border-color: #2F4376;
+    --bs-btn-focus-shadow-rgb: 69, 98, 171;
+}
+/* Receipt (and other dark buttons): outlined blue */
+.btn-dark {
+    --bs-btn-color: #4562AB; --bs-btn-bg: #fff; --bs-btn-border-color: #4562AB;
+    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #4562AB; --bs-btn-hover-border-color: #4562AB;
+    --bs-btn-active-color: #fff; --bs-btn-active-bg: #3A5391; --bs-btn-active-border-color: #3A5391;
+    --bs-btn-focus-shadow-rgb: 69, 98, 171;
+}
+/* Cancel / secondary: neutral blue-gray */
+.btn-secondary {
+    --bs-btn-color: #2F4376; --bs-btn-bg: #D3DFEC; --bs-btn-border-color: #C3D9EE;
+    --bs-btn-hover-color: #2F4376; --bs-btn-hover-bg: #C3D9EE; --bs-btn-hover-border-color: #9DB3D8;
+    --bs-btn-active-color: #2F4376; --bs-btn-active-bg: #B7CCE6; --bs-btn-active-border-color: #9DB3D8;
+}
+/* Delete: soft red that turns solid on hover */
+.btn-danger {
+    --bs-btn-color: #B02A37; --bs-btn-bg: #FCEBED; --bs-btn-border-color: #F1B7BD;
+    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #DC3545; --bs-btn-hover-border-color: #DC3545;
+    --bs-btn-active-color: #fff; --bs-btn-active-bg: #B02A37; --bs-btn-active-border-color: #B02A37;
+    --bs-btn-focus-shadow-rgb: 220, 53, 69;
+}
+/* Save / success: slightly calmer green */
+.btn-success {
+    --bs-btn-bg: #2F8F6B; --bs-btn-border-color: #2F8F6B;
+    --bs-btn-hover-bg: #277A5B; --bs-btn-hover-border-color: #277A5B;
+    --bs-btn-active-bg: #1F634A; --bs-btn-active-border-color: #1F634A;
+}
+.btn-sm { --bs-btn-padding-x: .65rem; }
