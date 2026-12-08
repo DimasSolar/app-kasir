@@ -17,6 +17,7 @@
             <td class="text-end">Rp {{ number_format($t->total, 0, ',', '.') }}</td>
             <td class="text-end">
                 <a href="{{ route('transactions.show', $t) }}" class="btn btn-sm btn-info">Detail</a>
+                <a href="{{ route('transactions.receipt', ['transaction' => $t, 'autoprint' => 1]) }}" target="_blank" class="btn btn-sm btn-dark">Receipt</a>
                 @if (auth()->user()->isAdmin())
                 <form action="{{ route('transactions.destroy', $t) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete and restore stock?')">
                     @csrf @method('DELETE')

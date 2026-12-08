@@ -96,6 +96,19 @@ class TransactionController extends Controller
         return view('transactions.show', compact('transaction'));
     }
 
+    public function receipt(Request $request, Transaction $transaction)
+    {
+        abort_unless(auth()->user()->isAdmin() || $transaction->user_id === auth()->id(), 403);
+
+        $transaction->load('items.product', 'user');
+
+        return view('transactions.receipt', [
+            'transaction' => $transaction,
+            'store' => config('store'),
+            'autoprint' => $request->boolean('autoprint'),
+        ]);
+    }
+
     public function destroy(Transaction $transaction)
     {
         DB::transaction(function () use ($transaction) {

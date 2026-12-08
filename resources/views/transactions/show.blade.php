@@ -22,6 +22,6 @@
         </tfoot>
     </table>
     <a href="{{ route('transactions.index') }}" class="btn btn-secondary">Back</a>
-    <button onclick="window.print()" class="btn btn-outline-dark">Print</button>
+    <a href="{{ route('transactions.receipt', ['transaction' => $transaction, 'autoprint' => 1]) }}" target="_blank" class="btn btn-dark">Print Receipt</a>
 </div></div>
 @endsection
