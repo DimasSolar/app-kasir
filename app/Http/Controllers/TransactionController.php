@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
@@ -24,7 +25,10 @@ class TransactionController extends Controller
     {
         $products = Product::where('stock', '>', 0)->orderBy('name')->get();
 
-        return view('transactions.create', compact('products'));
+        $categories = Category::whereHas('products', fn ($q) => $q->where('stock', '>', 0))
+            ->orderBy('name')->get();
+
+        return view('transactions.create', compact('products', 'categories'));
     }
 
     public function store(Request $request)

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -11,17 +12,26 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         $products = Product::query()
-            ->when($request->q, fn ($q, $s) => $q->where('name', 'like', "%$s%")->orWhere('code', 'like', "%$s%"))
+            ->with('category')
+            // grouped so the OR does not escape the category filter below
+            ->when($request->q, fn ($q, $s) => $q->where(
+                fn ($w) => $w->where('name', 'like', "%$s%")->orWhere('code', 'like', "%$s%")
+            ))
+            ->when($request->category, fn ($q, $c) => $q->where('category_id', $c))
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        return view('products.index', compact('products'));
+        $categories = Category::orderBy('name')->get();
+
+        return view('products.index', compact('products', 'categories'));
     }
 
     public function create()
     {
-        return view('products.create');
+        $categories = Category::orderBy('name')->get();
+
+        return view('products.create', compact('categories'));
     }
 
     public function store(Request $request)
@@ -33,7 +43,9 @@ class ProductController extends Controller
 
     public function edit(Product $product)
     {
-        return view('products.edit', compact('product'));
+        $categories = Category::orderBy('name')->get();
+
+        return view('products.edit', compact('product', 'categories'));
     }
 
     public function update(Request $request, Product $product)
@@ -59,6 +71,7 @@ class ProductController extends Controller
         return $request->validate([
             'code' => ['required', 'string', 'max:50', Rule::unique('products', 'code')->ignore($product?->id)],
             'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['nullable', 'exists:categories,id'],
             'price' => ['required', 'integer', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
         ]);

@@ -3,6 +3,15 @@
 <h4>Cashier</h4>
 <form action="{{ route('transactions.store') }}" method="POST" class="card card-body">
     @csrf
+    <div class="mb-3 col-md-4">
+        <label class="form-label">Filter by category</label>
+        <select id="categoryFilter" class="form-select" onchange="applyFilter()">
+            <option value="">All categories</option>
+            @foreach ($categories as $c)
+                <option value="{{ $c->id }}">{{ $c->name }}</option>
+            @endforeach
+        </select>
+    </div>
     <table class="table align-middle" id="cart">
         <thead><tr><th style="width:50%">Product</th><th style="width:15%">Qty</th><th class="text-end">Subtotal</th><th></th></tr></thead>
         <tbody></tbody>
@@ -29,6 +38,7 @@
             'name' => $p->name,
             'price' => $p->price,
             'stock' => $p->stock,
+            'category_id' => $p->category_id,
         ];
     })->values();
 @endphp
@@ -37,9 +47,26 @@
     const rp = n => 'Rp ' + Number(n).toLocaleString('id-ID');
     let idx = 0;
 
+    // options for the product dropdown, honouring the category filter;
+    // the row's current selection is always kept so it never changes silently
+    function optionsHtml(selected = null) {
+        const cat = document.getElementById('categoryFilter').value;
+        return products
+            .filter(p => !cat || String(p.category_id) === cat || String(p.id) === String(selected))
+            .map(p => `<option value="${p.id}" data-price="${p.price}" data-stock="${p.stock}" ${String(p.id) === String(selected) ? 'selected' : ''}>${p.name} — ${rp(p.price)} (stock ${p.stock})</option>`)
+            .join('');
+    }
+
+    function applyFilter() {
+        document.querySelectorAll('#cart tbody select').forEach(sel => {
+            sel.innerHTML = optionsHtml(sel.value);
+        });
+        calc();
+    }
+
     function addRow() {
         const i = idx++;
-        const opts = products.map(p => `<option value="${p.id}" data-price="${p.price}" data-stock="${p.stock}">${p.name} — ${rp(p.price)} (stock ${p.stock})</option>`).join('');
+        const opts = optionsHtml();
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td><select name="items[${i}][product_id]" class="form-select" onchange="calc()">${opts}</select></td>

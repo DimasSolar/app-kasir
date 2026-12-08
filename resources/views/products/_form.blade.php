@@ -7,6 +7,15 @@
     <label class="form-label">Name</label>
     <input name="name" class="form-control" value="{{ old('name', $product->name ?? '') }}" required>
 </div>
+<div class="mb-3">
+    <label class="form-label">Category</label>
+    <select name="category_id" class="form-select">
+        <option value="">— Uncategorized —</option>
+        @foreach ($categories as $c)
+            <option value="{{ $c->id }}" @selected(old('category_id', $product->category_id ?? null) == $c->id)>{{ $c->name }}</option>
+        @endforeach
+    </select>
+</div>
 <div class="row">
     <div class="col-md-6 mb-3">
         <label class="form-label">Price (Rp)</label>

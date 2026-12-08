@@ -1,0 +1,507 @@
+diff --git a/app/Http/Controllers/CategoryController.php b/app/Http/Controllers/CategoryController.php
+new file mode 100644
+index 0000000..4e6efd9
+--- /dev/null
++++ b/app/Http/Controllers/CategoryController.php
+@@ -0,0 +1,59 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\Category;
++use Illuminate\Http\Request;
++use Illuminate\Validation\Rule;
++
++class CategoryController extends Controller
++{
++    public function index()
++    {
++        $categories = Category::withCount('products')->orderBy('name')->paginate(10);
++
++        return view('categories.index', compact('categories'));
++    }
++
++    public function create()
++    {
++        return view('categories.create');
++    }
++
++    public function store(Request $request)
++    {
++        Category::create($this->validated($request));
++
++        return redirect()->route('categories.index')->with('success', 'Category added.');
++    }
++
++    public function edit(Category $category)
++    {
++        return view('categories.edit', compact('category'));
++    }
++
++    public function update(Request $request, Category $category)
++    {
++        $category->update($this->validated($request, $category));
++
++        return redirect()->route('categories.index')->with('success', 'Category updated.');
++    }
++
++    public function destroy(Category $category)
++    {
++        if ($category->products()->exists()) {
++            return back()->with('error', 'Category still has products. Move or delete them first.');
++        }
++
++        $category->delete();
++
++        return back()->with('success', 'Category deleted.');
++    }
++
++    private function validated(Request $request, ?Category $category = null): array
++    {
++        return $request->validate([
++            'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->ignore($category?->id)],
++        ]);
++    }
++}
+diff --git a/app/Http/Controllers/ProductController.php b/app/Http/Controllers/ProductController.php
+index 89cc2a3..89d0479 100644
+--- a/app/Http/Controllers/ProductController.php
++++ b/app/Http/Controllers/ProductController.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers;
+ 
++use App\Models\Category;
+ use App\Models\Product;
+ use Illuminate\Http\Request;
+ use Illuminate\Validation\Rule;
+@@ -11,17 +12,26 @@ class ProductController extends Controller
+     public function index(Request $request)
+     {
+         $products = Product::query()
+-            ->when($request->q, fn ($q, $s) => $q->where('name', 'like', "%$s%")->orWhere('code', 'like', "%$s%"))
++            ->with('category')
++            // grouped so the OR does not escape the category filter below
++            ->when($request->q, fn ($q, $s) => $q->where(
++                fn ($w) => $w->where('name', 'like', "%$s%")->orWhere('code', 'like', "%$s%")
++            ))
++            ->when($request->category, fn ($q, $c) => $q->where('category_id', $c))
+             ->latest()
+             ->paginate(10)
+             ->withQueryString();
+ 
+-        return view('products.index', compact('products'));
++        $categories = Category::orderBy('name')->get();
++
++        return view('products.index', compact('products', 'categories'));
+     }
+ 
+     public function create()
+     {
+-        return view('products.create');
++        $categories = Category::orderBy('name')->get();
++
++        return view('products.create', compact('categories'));
+     }
+ 
+     public function store(Request $request)
+@@ -33,7 +43,9 @@ public function store(Request $request)
+ 
+     public function edit(Product $product)
+     {
+-        return view('products.edit', compact('product'));
++        $categories = Category::orderBy('name')->get();
++
++        return view('products.edit', compact('product', 'categories'));
+     }
+ 
+     public function update(Request $request, Product $product)
+@@ -59,6 +71,7 @@ private function validated(Request $request, ?Product $product = null): array
+         return $request->validate([
+             'code' => ['required', 'string', 'max:50', Rule::unique('products', 'code')->ignore($product?->id)],
+             'name' => ['required', 'string', 'max:255'],
++            'category_id' => ['nullable', 'exists:categories,id'],
+             'price' => ['required', 'integer', 'min:0'],
+             'stock' => ['required', 'integer', 'min:0'],
+         ]);
+diff --git a/app/Http/Controllers/TransactionController.php b/app/Http/Controllers/TransactionController.php
+index b5e27d9..25aaf53 100644
+--- a/app/Http/Controllers/TransactionController.php
++++ b/app/Http/Controllers/TransactionController.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers;
+ 
++use App\Models\Category;
+ use App\Models\Product;
+ use App\Models\Transaction;
+ use Illuminate\Http\Request;
+@@ -24,7 +25,10 @@ public function create()
+     {
+         $products = Product::where('stock', '>', 0)->orderBy('name')->get();
+ 
+-        return view('transactions.create', compact('products'));
++        $categories = Category::whereHas('products', fn ($q) => $q->where('stock', '>', 0))
++            ->orderBy('name')->get();
++
++        return view('transactions.create', compact('products', 'categories'));
+     }
+ 
+     public function store(Request $request)
+diff --git a/app/Models/Category.php b/app/Models/Category.php
+new file mode 100644
+index 0000000..3ece509
+--- /dev/null
++++ b/app/Models/Category.php
+@@ -0,0 +1,16 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\HasMany;
++
++class Category extends Model
++{
++    protected $fillable = ['name'];
++
++    public function products(): HasMany
++    {
++        return $this->hasMany(Product::class);
++    }
++}
+diff --git a/app/Models/Product.php b/app/Models/Product.php
+index 274d9bb..8e032b2 100644
+--- a/app/Models/Product.php
++++ b/app/Models/Product.php
+@@ -3,8 +3,14 @@
+ namespace App\Models;
+ 
+ use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
+ 
+ class Product extends Model
+ {
+-    protected $fillable = ['code', 'name', 'price', 'stock'];
++    protected $fillable = ['code', 'name', 'price', 'stock', 'category_id'];
++
++    public function category(): BelongsTo
++    {
++        return $this->belongsTo(Category::class);
++    }
+ }
+diff --git a/database/migrations/2024_01_03_000001_create_categories_table.php b/database/migrations/2024_01_03_000001_create_categories_table.php
+new file mode 100644
+index 0000000..3e1834f
+--- /dev/null
++++ b/database/migrations/2024_01_03_000001_create_categories_table.php
+@@ -0,0 +1,22 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('categories', function (Blueprint $table) {
++            $table->id();
++            $table->string('name', 100)->unique();
++            $table->timestamps();
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::dropIfExists('categories');
++    }
++};
+diff --git a/database/migrations/2024_01_03_000002_add_category_id_to_products_table.php b/database/migrations/2024_01_03_000002_add_category_id_to_products_table.php
+new file mode 100644
+index 0000000..1e7cefa
+--- /dev/null
++++ b/database/migrations/2024_01_03_000002_add_category_id_to_products_table.php
+@@ -0,0 +1,23 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('products', function (Blueprint $table) {
++            // nullable so existing products stay valid (shown as "Uncategorized")
++            $table->foreignId('category_id')->nullable()->constrained()->nullOnDelete();
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::table('products', function (Blueprint $table) {
++            $table->dropConstrainedForeignId('category_id');
++        });
++    }
++};
+diff --git a/database/seeders/ProductSeeder.php b/database/seeders/ProductSeeder.php
+index 140a050..18c2e0e 100644
+--- a/database/seeders/ProductSeeder.php
++++ b/database/seeders/ProductSeeder.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Database\Seeders;
+ 
++use App\Models\Category;
+ use App\Models\Product;
+ use Illuminate\Database\Seeder;
+ 
+@@ -10,13 +11,17 @@ class ProductSeeder extends Seeder
+     public function run(): void
+     {
+         $items = [
+-            ['code' => 'P001', 'name' => 'Mineral Water 600ml', 'price' => 4000, 'stock' => 100],
+-            ['code' => 'P002', 'name' => 'Instant Noodles', 'price' => 3500, 'stock' => 80],
+-            ['code' => 'P003', 'name' => 'Sweet Tea Bottle', 'price' => 5000, 'stock' => 60],
+-            ['code' => 'P004', 'name' => 'Cooking Oil 1L', 'price' => 18000, 'stock' => 30],
++            ['code' => 'P001', 'name' => 'Mineral Water 600ml', 'category' => 'Drinks', 'price' => 4000, 'stock' => 100],
++            ['code' => 'P002', 'name' => 'Instant Noodles', 'category' => 'Food', 'price' => 3500, 'stock' => 80],
++            ['code' => 'P003', 'name' => 'Sweet Tea Bottle', 'category' => 'Drinks', 'price' => 5000, 'stock' => 60],
++            ['code' => 'P004', 'name' => 'Cooking Oil 1L', 'category' => 'Groceries', 'price' => 18000, 'stock' => 30],
+         ];
+ 
+         foreach ($items as $item) {
++            $category = Category::firstOrCreate(['name' => $item['category']]);
++            unset($item['category']);
++            $item['category_id'] = $category->id;
++
+             Product::updateOrCreate(['code' => $item['code']], $item);
+         }
+     }
+diff --git a/resources/views/categories/_form.blade.php b/resources/views/categories/_form.blade.php
+new file mode 100644
+index 0000000..2de9930
+--- /dev/null
++++ b/resources/views/categories/_form.blade.php
+@@ -0,0 +1,7 @@
++@csrf
++<div class="mb-3">
++    <label class="form-label">Name</label>
++    <input name="name" class="form-control" value="{{ old('name', $category->name ?? '') }}" required>
++</div>
++<button class="btn btn-primary">Save</button>
++<a href="{{ route('categories.index') }}" class="btn btn-secondary">Cancel</a>
+diff --git a/resources/views/categories/create.blade.php b/resources/views/categories/create.blade.php
+new file mode 100644
+index 0000000..253bce7
+--- /dev/null
++++ b/resources/views/categories/create.blade.php
+@@ -0,0 +1,7 @@
++@extends('layouts.kasir')
++@section('content')
++<h4>Add Category</h4>
++<div class="card card-body">
++    <form action="{{ route('categories.store') }}" method="POST">@include('categories._form')</form>
++</div>
++@endsection
+diff --git a/resources/views/categories/edit.blade.php b/resources/views/categories/edit.blade.php
+new file mode 100644
+index 0000000..752975d
+--- /dev/null
++++ b/resources/views/categories/edit.blade.php
+@@ -0,0 +1,7 @@
++@extends('layouts.kasir')
++@section('content')
++<h4>Edit Category</h4>
++<div class="card card-body">
++    <form action="{{ route('categories.update', $category) }}" method="POST">@method('PUT')@include('categories._form')</form>
++</div>
++@endsection
+diff --git a/resources/views/categories/index.blade.php b/resources/views/categories/index.blade.php
+new file mode 100644
+index 0000000..e1ab998
+--- /dev/null
++++ b/resources/views/categories/index.blade.php
+@@ -0,0 +1,29 @@
++@extends('layouts.kasir')
++@section('content')
++<div class="d-flex justify-content-between mb-3">
++    <h4>Categories</h4>
++    <a href="{{ route('categories.create') }}" class="btn btn-primary">+ Add Category</a>
++</div>
++<div class="card"><div class="table-responsive">
++<table class="table table-hover mb-0">
++    <thead><tr><th>Name</th><th class="text-end">Products</th><th></th></tr></thead>
++    <tbody>
++    @forelse ($categories as $c)
++        <tr>
++            <td>{{ $c->name }}</td>
++            <td class="text-end"><a href="{{ route('products.index', ['category' => $c->id]) }}">{{ $c->products_count }}</a></td>
++            <td class="text-end">
++                <a href="{{ route('categories.edit', $c) }}" class="btn btn-sm btn-warning">Edit</a>
++                <form action="{{ route('categories.destroy', $c) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this category?')">
++                    @csrf @method('DELETE')
++                    <button class="btn btn-sm btn-danger">Delete</button>
++                </form>
++            </td>
++        </tr>
++    @empty
++        <tr><td colspan="3" class="text-center text-muted py-4">No categories yet.</td></tr>
++    @endforelse
++    </tbody>
++</table></div></div>
++<div class="mt-3">{{ $categories->links() }}</div>
++@endsection
+diff --git a/resources/views/layouts/kasir.blade.php b/resources/views/layouts/kasir.blade.php
+index 470f15d..0e88719 100644
+--- a/resources/views/layouts/kasir.blade.php
++++ b/resources/views/layouts/kasir.blade.php
+@@ -15,6 +15,7 @@
+             <a class="nav-link {{ request()->routeIs('transactions.index', 'transactions.show') ? 'active' : '' }}" href="{{ route('transactions.index') }}">Transactions</a>
+             @if (auth()->user()->isAdmin())
+                 <a class="nav-link {{ request()->routeIs('products.*') ? 'active' : '' }}" href="{{ route('products.index') }}">Products</a>
++                <a class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}" href="{{ route('categories.index') }}">Categories</a>
+                 <a class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">Users</a>
+             @endif
+         </div>
+diff --git a/resources/views/products/_form.blade.php b/resources/views/products/_form.blade.php
+index 2357b17..f01ff06 100644
+--- a/resources/views/products/_form.blade.php
++++ b/resources/views/products/_form.blade.php
+@@ -7,6 +7,15 @@
+     <label class="form-label">Name</label>
+     <input name="name" class="form-control" value="{{ old('name', $product->name ?? '') }}" required>
+ </div>
++<div class="mb-3">
++    <label class="form-label">Category</label>
++    <select name="category_id" class="form-select">
++        <option value="">— Uncategorized —</option>
++        @foreach ($categories as $c)
++            <option value="{{ $c->id }}" @selected(old('category_id', $product->category_id ?? null) == $c->id)>{{ $c->name }}</option>
++        @endforeach
++    </select>
++</div>
+ <div class="row">
+     <div class="col-md-6 mb-3">
+         <label class="form-label">Price (Rp)</label>
+diff --git a/resources/views/products/index.blade.php b/resources/views/products/index.blade.php
+index 8c903ee..4f04632 100644
+--- a/resources/views/products/index.blade.php
++++ b/resources/views/products/index.blade.php
+@@ -4,15 +4,27 @@
+     <h4>Products</h4>
+     <a href="{{ route('products.create') }}" class="btn btn-primary">+ Add Product</a>
+ </div>
+-<form class="mb-3"><input name="q" value="{{ request('q') }}" class="form-control" placeholder="Search name or code..."></form>
++<form class="row g-2 mb-3">
++    <div class="col-md-8"><input name="q" value="{{ request('q') }}" class="form-control" placeholder="Search name or code..."></div>
++    <div class="col-md-3">
++        <select name="category" class="form-select" onchange="this.form.submit()">
++            <option value="">All categories</option>
++            @foreach ($categories as $c)
++                <option value="{{ $c->id }}" @selected(request('category') == $c->id)>{{ $c->name }}</option>
++            @endforeach
++        </select>
++    </div>
++    <div class="col-md-1 d-grid"><button class="btn btn-outline-secondary">Go</button></div>
++</form>
+ <div class="card"><div class="table-responsive">
+ <table class="table table-hover mb-0">
+-    <thead><tr><th>Code</th><th>Name</th><th class="text-end">Price</th><th class="text-end">Stock</th><th></th></tr></thead>
++    <thead><tr><th>Code</th><th>Name</th><th>Category</th><th class="text-end">Price</th><th class="text-end">Stock</th><th></th></tr></thead>
+     <tbody>
+     @forelse ($products as $p)
+         <tr>
+             <td>{{ $p->code }}</td>
+             <td>{{ $p->name }}</td>
++            <td>{{ $p->category?->name ?? '—' }}</td>
+             <td class="text-end">Rp {{ number_format($p->price, 0, ',', '.') }}</td>
+             <td class="text-end">{{ $p->stock }}</td>
+             <td class="text-end">
+@@ -24,7 +36,7 @@
+             </td>
+         </tr>
+     @empty
+-        <tr><td colspan="5" class="text-center text-muted py-4">No products yet.</td></tr>
++        <tr><td colspan="6" class="text-center text-muted py-4">No products yet.</td></tr>
+     @endforelse
+     </tbody>
+ </table></div></div>
+diff --git a/resources/views/transactions/create.blade.php b/resources/views/transactions/create.blade.php
+index 87dc7f7..1198eff 100644
+--- a/resources/views/transactions/create.blade.php
++++ b/resources/views/transactions/create.blade.php
+@@ -3,6 +3,15 @@
+ <h4>Cashier</h4>
+ <form action="{{ route('transactions.store') }}" method="POST" class="card card-body">
+     @csrf
++    <div class="mb-3 col-md-4">
++        <label class="form-label">Filter by category</label>
++        <select id="categoryFilter" class="form-select" onchange="applyFilter()">
++            <option value="">All categories</option>
++            @foreach ($categories as $c)
++                <option value="{{ $c->id }}">{{ $c->name }}</option>
++            @endforeach
++        </select>
++    </div>
+     <table class="table align-middle" id="cart">
+         <thead><tr><th style="width:50%">Product</th><th style="width:15%">Qty</th><th class="text-end">Subtotal</th><th></th></tr></thead>
+         <tbody></tbody>
+@@ -29,6 +38,7 @@
+             'name' => $p->name,
+             'price' => $p->price,
+             'stock' => $p->stock,
++            'category_id' => $p->category_id,
+         ];
+     })->values();
+ @endphp
+@@ -37,9 +47,26 @@
+     const rp = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+     let idx = 0;
+ 
++    // options for the product dropdown, honouring the category filter;
++    // the row's current selection is always kept so it never changes silently
++    function optionsHtml(selected = null) {
++        const cat = document.getElementById('categoryFilter').value;
++        return products
++            .filter(p => !cat || String(p.category_id) === cat || String(p.id) === String(selected))
++            .map(p => `<option value="${p.id}" data-price="${p.price}" data-stock="${p.stock}" ${String(p.id) === String(selected) ? 'selected' : ''}>${p.name} — ${rp(p.price)} (stock ${p.stock})</option>`)
++            .join('');
++    }
++
++    function applyFilter() {
++        document.querySelectorAll('#cart tbody select').forEach(sel => {
++            sel.innerHTML = optionsHtml(sel.value);
++        });
++        calc();
++    }
++
+     function addRow() {
+         const i = idx++;
+-        const opts = products.map(p => `<option value="${p.id}" data-price="${p.price}" data-stock="${p.stock}">${p.name} — ${rp(p.price)} (stock ${p.stock})</option>`).join('');
++        const opts = optionsHtml();
+         const tr = document.createElement('tr');
+         tr.innerHTML = `
+             <td><select name="items[${i}][product_id]" class="form-select" onchange="calc()">${opts}</select></td>
+diff --git a/routes/web.php b/routes/web.php
+index e126cc2..2cdb7b9 100644
+--- a/routes/web.php
++++ b/routes/web.php
+@@ -1,5 +1,6 @@
+ <?php
+ 
++use App\Http\Controllers\CategoryController;
+ use App\Http\Controllers\ProductController;
+ use App\Http\Controllers\ProfileController;
+ use App\Http\Controllers\TransactionController;
+@@ -26,6 +27,7 @@
+     // admin only
+     Route::middleware(RoleMiddleware::class . ':admin')->group(function () {
+         Route::delete('transactions/{transaction}', [TransactionController::class, 'destroy'])->name('transactions.destroy');
++        Route::resource('categories', CategoryController::class)->except('show');
+         Route::resource('products', ProductController::class)->except('show');
+         Route::resource('users', UserController::class)->except('show');
+     });
